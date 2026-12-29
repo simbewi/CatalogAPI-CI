@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# Droits du GITHUB_TOKEN : checks: write est requis par dorny/test-reporter
+permissions:
+  contents: read
+  actions: read
+  checks: write
+
 jobs:
   # ====================================================================
   # JOB 1 : Continuous Integration (Build & Unit Tests)
@@ -39,6 +45,23 @@ jobs:
         --filter "FullyQualifiedName~ProductUnitTests"
         --configuration Release
         --logger "console;verbosity=detailed"
+        --logger "trx;LogFileName=UnitResults.trx"
+        --results-directory ./TestResults/UnitTests
+
+    - name: Upload Unit Tests Report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: unit-test-results
+        path: ./TestResults/UnitTests/*.trx
+
+    - name: Publish Test Summary
+      uses: dorny/test-reporter@v1
+      if: always()
+      with:
+        name: 'Report - Unit Tests'
+        path: './TestResults/**/*.trx'
+        reporter: 'dotnet-trx'
 
   # ==========================================================
   # JOB 2 : Tests d'Intégration avec Service SQL Server
@@ -88,3 +111,20 @@ jobs:
         --no-build
         --configuration Release
         --logger "console;verbosity=detailed"
+        --logger "trx;LogFileName=IntegrationResults.trx"
+        --results-directory ./TestResults/IntegrationTests
+
+    - name: Upload Integration Tests TRX
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: integration-test-results
+        path: ./TestResults/IntegrationTests/*.trx
+
+    - name: Publish Test Summary
+      uses: dorny/test-reporter@v1
+      if: always()
+      with:
+        name: 'Report - Integration Tests'
+        path: './TestResults/**/*.trx'
+        reporter: 'dotnet-trx'
